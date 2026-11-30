@@ -15,6 +15,13 @@ class DiscoveryCache:
             publish(topic, payload)
             self.sent[topic] = payload
 
+    def remove(self, topic, publish):
+        """Remove retained discovery and retry unacknowledged updates."""
+        if self.sent.get(topic) != '':
+            publish(topic, '')
+            self.sent[topic] = ''
+
+
 class Presence:
     def __init__(self, known=(), threshold=2):
         self.known = set(known)

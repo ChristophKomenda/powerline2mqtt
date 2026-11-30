@@ -11,7 +11,7 @@ from .observability import Observability
 from .backends import create_backend
 from .hardware import describe, load_vendors
 from .runtime import DiscoveryCache, Presence, load_known, PollSchedule, PollHealth
-from .discovery import adapter_configs, bridge_configs
+from .discovery import reconcile_adapter, bridge_configs
 from datetime import datetime, timezone
 from . import __version__
 
@@ -68,10 +68,8 @@ def pub(topic, value, retain=True):
 def discover(row):
     mac = row['mac']
     key = mac.replace(':','').lower()
-    ident = f'powerline2mqtt_{node}_{key}'
     root = f'{base}/{key}'
-    for topic, cfg in adapter_configs(row, node, prefix, interval):
-        cache.publish(topic, cfg, pub)
+    reconcile_adapter(row, node, prefix, interval, cache, pub)
     pub(f'{root}/state', json.dumps(row), retain=False)
     pub(f'{root}/availability', 'online')
 
