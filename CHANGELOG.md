@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 – HACS packaging
+
+- Correct companion brand image dimensions.
+- Update checkout actions to Node.js 24.
+- No collector, HAOS or watchdog behavior changes.
+
 ## 0.2.0 – Home Assistant companion
 
 - Optional MQTT freshness watchdog with UI setup and HACS packaging.
