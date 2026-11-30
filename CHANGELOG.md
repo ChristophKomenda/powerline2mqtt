@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 – Home Assistant companion
+
+- Optional MQTT freshness watchdog with UI setup and HACS packaging.
+- Collector and HAOS app remain at their existing versions.
+- See docs/HACS-VALIDATION.md for scope and limitations.
+
 ## 0.1.0-rc.5
 
 - Reorganize dual-backend documentation, setup, compatibility, troubleshooting and FAQ.
