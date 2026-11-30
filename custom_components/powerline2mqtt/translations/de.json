@@ -1,0 +1,7 @@
+{
+  "config": {
+    "step": {"user": {"title": "Collector-Watchdog verbinden", "description": "Ein laufender Powerline2MQTT-Collector und MQTT werden benötigt. Wähle eine Zeitüberschreitung oberhalb des Abfrageintervalls.", "data": {"node_id": "Collector-Knoten-ID", "stale_after": "Zeitüberschreitung (Sekunden)"}}},
+    "error": {"invalid_node": "Nur Buchstaben, Zahlen, Unterstriche und Bindestriche verwenden."},
+    "abort": {"already_configured": "Dieser Collector ist bereits eingerichtet."}
+  }
+}
