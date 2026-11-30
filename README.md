@@ -1,5 +1,8 @@
 # Powerline2MQTT — Powerline & dLAN Monitoring for Home Assistant
 
+<!-- beta-observability-overview -->
+Powerline network monitoring and diagnostics for compatible HomePlug AV/AV2 adapters and experimental FRITZ!Box networks. Optional local Prometheus metrics, Grafana dashboard, SQLite history, REST API and multi-collector aggregation complement Home Assistant MQTT discovery. New features are experimental; hardware support depends on model and backend. G.hn is not supported.
+
 ![Powerline2MQTT](assets/logo.svg)
 
 **Local monitoring. Two backends. No cloud.**
@@ -279,3 +282,19 @@ The `custom_components/powerline2mqtt` companion adds a collector freshness watc
 For development testing, copy `custom_components/powerline2mqtt` into the Home Assistant configuration directory's `custom_components` folder and restart Home Assistant. With MQTT configured and a running collector, add **Powerline2MQTT** under Settings → Devices & services. Enter the collector's exact `NODE_ID` and a timeout longer than its polling interval (for example 180 seconds for 60-second polling). The watchdog is unknown until it observes a successful poll or offline message; it reports a problem on explicit offline status or when the latest successful poll expires. Bridge state is not retained, so initial setup may need to wait for the next poll. The watchdog does not prove individual adapters are reachable. Existing MQTT Discovery remains responsible for adapter entities.
 
 Development only: verify Home Assistant runtime behavior, startup, timeout, malformed messages, MQTT reconnection, unload/reload and two independent nodes before releasing. No default catalog submission until Hassfest and HACS checks pass, branding is accepted and a full release is published.
+
+## Experimental observability
+
+Optional local Prometheus metrics, reference-relative topology API, SQLite history and Grafana dashboard. See [configuration and limitations](docs/OBSERVABILITY.md).
+
+### Experimental hardware diagnostics and multi-collector analysis
+
+Optional observed hardware metadata, extensible backend registry, MQTT diagnostic sensors and offline snapshot aggregation. See [hardware compatibility and reporting](docs/HARDWARE-COMPATIBILITY.md). New hardware support requires model-specific validation.
+
+### Live multi-collector aggregation (experimental)
+
+An optional standalone read-only aggregator combines fresh collector snapshots with provenance, collector health and observed topology changes. See [live aggregation](docs/LIVE-AGGREGATION.md).
+
+### Native aggregate diagnostics (experimental)
+
+The optional companion can also monitor a running local aggregation service without duplicating MQTT adapter sensors. See [Home Assistant aggregate setup](docs/HA-AGGREGATION.md).

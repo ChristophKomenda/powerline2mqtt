@@ -1,0 +1,105 @@
+"""Optional local, read-only observability. No additional dependencies."""
+import json
+import math
+import sqlite3
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+def rate(value):
+    if type(value) in (int, float) and math.isfinite(value) and value > 0:
+        return float(value)
+    return None
+
+
+def snapshot(rows, node, backend, previous=None):
+    local = [r['mac'] for r in rows.values() if r['locality'] == 'LOC']
+    links = []
+    for r in rows.values():
+        if r['locality'] != 'REM' or len(local) != 1:
+            continue
+        tx, rx = rate(r.get('tx')), rate(r.get('rx'))
+        old = (previous or {}).get(r['mac'], {})
+        changes = [v / o for v, o in ((tx, rate(old.get('tx'))), (rx, rate(old.get('rx')))) if v is not None and o is not None]
+        links.append(dict(reference=local[0], remote=r['mac'], tx=tx, rx=rx,
+                          degraded=any(x < 0.5 for x in changes) if changes else None,
+                          direction_verified=backend == 'homeplug'))
+    devices = [dict(r, capabilities={k: r.get(k) is not None for k in ('chipset','firmware','role','tei','tx','rx')}) for r in rows.values()]
+    return dict(node=node, backend=backend, observed_at=time.time(), devices=devices, links=links)
+
+
+class Observability:
+    def __init__(self, node, backend, port=0, database=None, retention_days=7, freshness=180):
+        if not 1 <= retention_days <= 365 or freshness <= 0:
+            raise ValueError('Invalid observability retention or freshness')
+        self.node, self.backend = node, backend
+        self.retention_days, self.freshness = retention_days, freshness
+        self.lock = threading.Lock()
+        self.data = None
+        self.previous = {}
+        self.database = database
+        self.server = None
+        if database:
+            with sqlite3.connect(database) as db:
+                db.execute('CREATE TABLE IF NOT EXISTS samples (observed REAL NOT NULL, node TEXT NOT NULL, payload TEXT NOT NULL)')
+                db.execute('CREATE INDEX IF NOT EXISTS samples_time ON samples(observed)')
+        if port:
+            owner = self
+            class Handler(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    if self.path not in ('/metrics', '/api/v1/topology'):
+                        self.send_error(404)
+                        return
+                    data = owner.current()
+                    if self.path == '/metrics':
+                        body = owner.metrics(data).encode()
+                        content_type = 'text/plain; version=0.0.4; charset=utf-8'
+                    else:
+                        body = json.dumps(data).encode()
+                        content_type = 'application/json'
+                    self.send_response(200)
+                    self.send_header('Content-Type', content_type)
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                def log_message(self, *args):
+                    pass
+            self.server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+            threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def observe(self, rows):
+        data = snapshot(rows, self.node, self.backend, self.previous)
+        with self.lock:
+            self.data = data
+            self.previous = {r['mac']: dict(r) for r in rows.values()}
+        if self.database:
+            with sqlite3.connect(self.database) as db:
+                db.execute('INSERT INTO samples VALUES (?, ?, ?)', (data['observed_at'], self.node, json.dumps(data)))
+                db.execute('DELETE FROM samples WHERE observed < ?', (time.time() - self.retention_days * 86400,))
+
+    def current(self):
+        with self.lock:
+            data = self.data
+        if data is None or time.time() - data['observed_at'] > self.freshness:
+            return dict(node=self.node, backend=self.backend, fresh=False, devices=[], links=[])
+        return dict(data, fresh=True)
+
+    def metrics(self, data):
+        lines = ['# TYPE powerline_snapshot_fresh gauge', f'powerline_snapshot_fresh {int(data["fresh"])}', '# TYPE powerline_devices gauge', '# TYPE powerline_link_rate_mbps gauge', '# TYPE powerline_link_degraded gauge']
+        if data['fresh']:
+            lines.append(f'powerline_devices {len(data["devices"])}')
+            for link in data['links']:
+                labels = f'node="{self.node}",reference="{link["reference"]}",remote="{link["remote"]}"'
+                for direction in ('tx', 'rx'):
+                    if link[direction] is not None:
+                        lines.append(f'powerline_link_rate_mbps{{{labels},direction="{direction}"}} {link[direction]}')
+                if link['degraded'] is not None:
+                    lines.append(f'powerline_link_degraded{{{labels}}} {int(link["degraded"])}')
+        return '\n'.join(lines) + '\n'
+
+    def close(self):
+        if self.server:
+            self.server.shutdown()
+            self.server.server_close()

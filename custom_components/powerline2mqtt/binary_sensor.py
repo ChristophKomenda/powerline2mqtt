@@ -9,11 +9,16 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN, CONF_NODE, CONF_TIMEOUT
 from .health import successful_poll
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from .sensor import aggregate_device
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     """Add one independent watchdog per collector."""
-    async_add_entities([CollectorWatchdog(entry)])
+    if 'aggregate_url' in entry.data:
+        async_add_entities([AggregateProblem(entry.runtime_data, entry)])
+    else:
+        async_add_entities([CollectorWatchdog(entry)])
 
 
 class CollectorWatchdog(BinarySensorEntity):
@@ -88,3 +93,19 @@ class CollectorWatchdog(BinarySensorEntity):
         else:
             self._attr_is_on = None
         self.async_write_ha_state()
+
+
+class AggregateProblem(CoordinatorEntity, BinarySensorEntity):
+    _attr_has_entity_name = True
+    _attr_name = 'Collector health problem'
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator)
+        self._attr_unique_id = f'{entry.entry_id}_aggregate_problem'
+        self._attr_device_info = aggregate_device(entry)
+
+    @property
+    def is_on(self):
+        return self.coordinator.data['unavailable_collectors'] > 0

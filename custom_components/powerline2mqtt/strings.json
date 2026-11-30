@@ -1,7 +1,23 @@
 {
   "config": {
-    "step": {"user": {"title": "Connect collector watchdog", "description": "An existing Powerline2MQTT collector and configured MQTT integration are required. Set the freshness timeout above the collector polling interval.", "data": {"node_id": "Collector node ID", "stale_after": "Freshness timeout (seconds)"}}},
-    "error": {"invalid_node": "Use letters, numbers, underscores or hyphens only."},
-    "abort": {"already_configured": "This collector is already configured."}
+    "step": {
+      "user": {
+        "title": "Connect Powerline2MQTT",
+        "description": "Leave aggregate URL empty for the MQTT watchdog. Set a local aggregate URL to monitor the aggregation service instead; node ID and freshness timeout are then ignored.",
+        "data": {
+          "node_id": "Collector node ID",
+          "stale_after": "Freshness timeout (seconds)",
+          "aggregate_url": "Optional local aggregate URL"
+        }
+      }
+    },
+    "error": {
+      "invalid_node": "Use letters, numbers, underscores or hyphens only.",
+      "invalid_url": "Use an explicit loopback HTTP URL with port and /api/v1/aggregate.",
+      "cannot_connect": "Cannot connect to aggregator or invalid response."
+    },
+    "abort": {
+      "already_configured": "This collector is already configured."
+    }
   }
 }
