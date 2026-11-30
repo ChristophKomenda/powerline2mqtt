@@ -27,6 +27,13 @@ def adapter_configs(row, node, prefix, interval):
         else: cfg['entity_category']='diagnostic'
         cfg['origin'] = ORIGIN
         yield f'{prefix}/sensor/{ident}/{field}/config', cfg
+    if 'hardware' in row:
+        for field, name in [('oui_vendor', 'Observed OUI vendor'), ('backend', 'Monitoring backend'), ('chipset_observed', 'Observed chipset')]:
+            cfg = dict(origin=ORIGIN, name=name, unique_id=f'{ident}_hardware_{field}', device=device,
+                       state_topic=f'{root}/state', value_template='{{ value_json.hardware.'+field+' }}',
+                       availability=availability, availability_mode='all', expire_after=interval*3,
+                       entity_category='diagnostic')
+            yield f'{prefix}/sensor/{ident}/hardware_{field}/config', cfg
     # Bridge outage makes connectivity unknown, not falsely disconnected.
     yield f'{prefix}/binary_sensor/{ident}/connectivity/config', dict(origin=ORIGIN, name='Connectivity', unique_id=f'{ident}_connectivity', device=device, device_class='connectivity', state_topic=f'{root}/availability', payload_on='online', payload_off='offline', availability_topic=f'{base}/availability', entity_category='diagnostic')
 

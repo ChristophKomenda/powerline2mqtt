@@ -283,3 +283,7 @@ Development only: verify Home Assistant runtime behavior, startup, timeout, malf
 ## Experimental observability
 
 Optional local Prometheus metrics, reference-relative topology API, SQLite history and Grafana dashboard. See [configuration and limitations](docs/OBSERVABILITY.md).
+
+### Experimental hardware diagnostics and multi-collector analysis
+
+Optional observed hardware metadata, extensible backend registry, MQTT diagnostic sensors and offline snapshot aggregation. See [hardware compatibility and reporting](docs/HARDWARE-COMPATIBILITY.md). New hardware support requires model-specific validation.
