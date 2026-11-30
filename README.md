@@ -291,3 +291,7 @@ Optional observed hardware metadata, extensible backend registry, MQTT diagnosti
 ### Live multi-collector aggregation (experimental)
 
 An optional standalone read-only aggregator combines fresh collector snapshots with provenance, collector health and observed topology changes. See [live aggregation](docs/LIVE-AGGREGATION.md).
+
+### Native aggregate diagnostics (experimental)
+
+The optional companion can also monitor a running local aggregation service without duplicating MQTT adapter sensors. See [Home Assistant aggregate setup](docs/HA-AGGREGATION.md).

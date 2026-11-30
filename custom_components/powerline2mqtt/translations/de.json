@@ -1,7 +1,23 @@
 {
   "config": {
-    "step": {"user": {"title": "Collector-Watchdog verbinden", "description": "Ein laufender Powerline2MQTT-Collector und MQTT werden benötigt. Wähle eine Zeitüberschreitung oberhalb des Abfrageintervalls.", "data": {"node_id": "Collector-Knoten-ID", "stale_after": "Zeitüberschreitung (Sekunden)"}}},
-    "error": {"invalid_node": "Nur Buchstaben, Zahlen, Unterstriche und Bindestriche verwenden."},
-    "abort": {"already_configured": "Dieser Collector ist bereits eingerichtet."}
+    "step": {
+      "user": {
+        "title": "Powerline2MQTT verbinden",
+        "description": "Ohne Aggregator-URL wird der MQTT-Watchdog eingerichtet. Mit lokaler URL wird stattdessen der Aggregator überwacht; die Knoten-ID und Zeitüberschreitung werden dann ignoriert.",
+        "data": {
+          "node_id": "Collector-Knoten-ID",
+          "stale_after": "Zeitüberschreitung (Sekunden)",
+          "aggregate_url": "Optionale lokale Aggregator-URL"
+        }
+      }
+    },
+    "error": {
+      "invalid_node": "Nur Buchstaben, Zahlen, Unterstriche und Bindestriche verwenden.",
+      "invalid_url": "Nur lokale HTTP-URL mit Port und /api/v1/aggregate verwenden.",
+      "cannot_connect": "Aggregator nicht erreichbar oder ungültige Antwort."
+    },
+    "abort": {
+      "already_configured": "Dieser Collector ist bereits eingerichtet."
+    }
   }
 }
