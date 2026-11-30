@@ -287,3 +287,7 @@ Optional local Prometheus metrics, reference-relative topology API, SQLite histo
 ### Experimental hardware diagnostics and multi-collector analysis
 
 Optional observed hardware metadata, extensible backend registry, MQTT diagnostic sensors and offline snapshot aggregation. See [hardware compatibility and reporting](docs/HARDWARE-COMPATIBILITY.md). New hardware support requires model-specific validation.
+
+### Live multi-collector aggregation (experimental)
+
+An optional standalone read-only aggregator combines fresh collector snapshots with provenance, collector health and observed topology changes. See [live aggregation](docs/LIVE-AGGREGATION.md).
