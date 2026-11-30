@@ -1,3 +1,21 @@
+## 0.3.0-beta.2
+
+### Fixed
+
+- Reconcile retained MQTT discovery across backend changes.
+- Remove obsolete and unsupported sensor configurations.
+- Preserve identifiers for supported entities.
+- Distinguish hardware model from chipset information.
+- Restore discovery when capabilities become available.
+- Retry unsuccessful discovery removals.
+- Maintain Docker and HAOS implementation parity.
+
+### Validation
+
+- 58 unit and regression tests passed for PR #12.
+- All 14 PR CI checks passed.
+- Production validation of discovery cleanup pending.
+
 ## 0.1.0-rc.3
 
 - Add native HAOS app icon and logo.
