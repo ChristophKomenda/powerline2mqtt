@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 import paho.mqtt.client as mqtt
 from .parser import parse_topology
+from .observability import Observability
 from .fritzbox import FritzBoxClient
 from .runtime import DiscoveryCache, Presence, load_known, PollSchedule, PollHealth
 from .discovery import adapter_configs, bridge_configs
@@ -93,6 +94,10 @@ def main():
         )
 
     log.info("Powerline backend: %s", backend)
+    port = int(os.getenv('OBSERVABILITY_PORT', '0'))
+    database = os.getenv('OBSERVABILITY_DB') or None
+    observation = Observability(node, backend, port, database,
+        int(os.getenv('OBSERVABILITY_RETENTION_DAYS', '7')), interval * 3) if port or database else None
 
     known = set()
     health = PollHealth()
@@ -152,6 +157,11 @@ def main():
                     refresh.set()
                     log.warning('MQTT update failed: %s', mqtt_exc)
                 continue
+            if observation:
+                try:
+                    observation.observe(rows)
+                except Exception:
+                    log.exception('Optional observability update failed')
             health.record(True)
             last_count = len(rows)
             last_success = datetime.now(timezone.utc).isoformat()
@@ -192,5 +202,7 @@ def main():
             except Exception: pass
         client.disconnect()
         client.loop_stop()
+        if observation:
+            observation.close()
 
 if __name__ == '__main__': main()
