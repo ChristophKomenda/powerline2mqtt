@@ -1,0 +1,7 @@
+{
+  "config": {
+    "step": {"user": {"title": "Connect collector watchdog", "description": "An existing Powerline2MQTT collector and configured MQTT integration are required. Set the freshness timeout above the collector polling interval.", "data": {"node_id": "Collector node ID", "stale_after": "Freshness timeout (seconds)"}}},
+    "error": {"invalid_node": "Use letters, numbers, underscores or hyphens only."},
+    "abort": {"already_configured": "This collector is already configured."}
+  }
+}

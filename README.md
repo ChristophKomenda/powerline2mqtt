@@ -267,3 +267,11 @@ Project source is MIT licensed. The separately installed Debian packages retain 
 ## Release readiness
 
 See the [release checklist](docs/RELEASE.md) for hardware, MQTT outage, HAOS and redistribution checks. Powerline2MQTT is a release candidate, not a stable release.
+
+## Optional Home Assistant companion (development preview)
+
+The `custom_components/powerline2mqtt` companion adds a collector freshness watchdog to existing MQTT-discovered adapter entities. It does not replace the Linux collector or HAOS app, create duplicate link-rate sensors, or require raw Ethernet access in Home Assistant. It is not yet listed in HACS.
+
+For development testing, copy `custom_components/powerline2mqtt` into the Home Assistant configuration directory's `custom_components` folder and restart Home Assistant. With MQTT configured and a running collector, add **Powerline2MQTT** under Settings → Devices & services. Enter the collector's exact `NODE_ID` and a timeout longer than its polling interval (for example 180 seconds for 60-second polling). The watchdog is unknown until it observes a successful poll or offline message; it reports a problem on explicit offline status or when the latest successful poll expires. Bridge state is not retained, so initial setup may need to wait for the next poll. The watchdog does not prove individual adapters are reachable. Existing MQTT Discovery remains responsible for adapter entities.
+
+Development only: verify Home Assistant runtime behavior, startup, timeout, malformed messages, MQTT reconnection, unload/reload and two independent nodes before releasing. No default catalog submission until Hassfest and HACS checks pass, branding is accepted and a full release is published.
