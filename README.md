@@ -1,5 +1,8 @@
 # Powerline2MQTT — Powerline & dLAN Monitoring for Home Assistant
 
+<!-- beta-observability-overview -->
+Powerline network monitoring and diagnostics for compatible HomePlug AV/AV2 adapters and experimental FRITZ!Box networks. Optional local Prometheus metrics, Grafana dashboard, SQLite history, REST API and multi-collector aggregation complement Home Assistant MQTT discovery. New features are experimental; hardware support depends on model and backend. G.hn is not supported.
+
 ![Powerline2MQTT](assets/logo.svg)
 
 **Local monitoring. Two backends. No cloud.**
