@@ -14,6 +14,10 @@ Monitor compatible HomePlug AV/AV2 Powerline and dLAN adapters locally via MQTT 
 
 [Backends](#choose-your-backend) · [Quick start](#quick-start) · [Compatibility](#compatibility-and-validation) · [HAOS](#home-assistant-os-experimental) · [Troubleshooting](#troubleshooting) · [FAQ](#frequently-asked-questions)
 
+## Optional Home Assistant companion (HACS)
+
+Install this repository as a custom integration in HACS, restart Home Assistant, then add Powerline2MQTT in Settings > Devices & services. Enter the existing collector node ID and a freshness threshold (for example 180 seconds for a 60-second polling interval). The collector and MQTT integration must already be running. Existing MQTT discovery provides the adapter sensors; the companion adds a watchdog only. See [validation](docs/HACS-VALIDATION.md).
+
 ## Why Powerline2MQTT?
 
 - Local, read-only monitoring without cloud services.
