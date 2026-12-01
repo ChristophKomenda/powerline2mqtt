@@ -12,6 +12,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .aggregate import merge_snapshots
+from .recovery import Recovery
 from .hardware import MAC
 
 LOG = logging.getLogger(__name__)
@@ -100,6 +101,7 @@ class Aggregator:
         self.lock = threading.Lock()
         self.samples, self.status, self.signatures, self.changes = {}, {}, {}, {}
         self.errors = {}
+        self.recovery = {node: Recovery() for node in self.sources}
 
     def poll(self):
         def read(item):
@@ -120,14 +122,17 @@ class Aggregator:
                 self.errors[node] = error
                 self.status[node] = sample is not None
                 if sample is None:
+                    self.recovery[node].record(False)
                     self.samples.pop(node, None)
                     continue
                 previous = self.samples.get(node)
                 if previous and sample['observed_at'] < previous['observed_at']:
                     self.errors[node] = 'out_of_order_snapshot'
+                    self.recovery[node].record(False)
                     self.status[node] = False
                     self.samples.pop(node, None)
                     continue
+                self.recovery[node].record(True)
                 signature = topology_signature(sample)
                 if node in self.signatures and signature != self.signatures[node]:
                     self.changes[node] = self.changes.get(node, 0) + 1
@@ -138,7 +143,7 @@ class Aggregator:
         with self.lock:
             data = merge_snapshots(list(self.samples.values()), self.max_age)
             active = set(data['collectors'])
-            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0), 'error_code': self.errors.get(node)} for node in sorted(self.sources)}
+            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0), 'error_code': self.errors.get(node), 'recovery': self.recovery[node].status()} for node in sorted(self.sources)}
             return data
 
     def metrics(self):
