@@ -69,8 +69,10 @@ class Observability:
             self.server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def observe(self, rows):
+    def observe(self, rows, inventory=None):
         data = snapshot(rows, self.node, self.backend, self.previous)
+        if inventory is not None:
+            data['inventory'] = inventory
         with self.lock:
             self.data = data
             self.previous = {r['mac']: dict(r) for r in rows.values()}
