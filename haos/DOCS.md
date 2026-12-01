@@ -16,3 +16,17 @@ Experimental configuration options:
 
 HomePlug remains the default backend.
 HAOS runtime validation is pending.
+
+## Optional FRITZ!Box reference failover
+
+Enable `fritzbox_reference_failover` to allow automatic
+selection of an alternative active reference adapter.
+
+The option is disabled by default.
+
+The configured reference remains preferred and is selected
+again when it becomes available.
+
+Reference-relative TX/RX measurements may change when the
+effective reference changes. This feature does not modify
+router settings, adapter pairing or physical network paths.

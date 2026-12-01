@@ -16,6 +16,7 @@ options:
   fritzbox_username: ""
   fritzbox_password: ""
   fritzbox_reference_mac: ""
+  fritzbox_reference_failover: false
   node_id: haos
   plc_interface: eth0
   poll_interval: 60
@@ -31,6 +32,7 @@ schema:
   fritzbox_username: str?
   fritzbox_password: password?
   fritzbox_reference_mac: str?
+  fritzbox_reference_failover: bool
   node_id: str
   plc_interface: str
   poll_interval: int(10,3600)
