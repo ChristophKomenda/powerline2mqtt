@@ -134,15 +134,42 @@ class FritzBoxClient:
             return json.load(response)
 
     def poll(self, reference_mac, *, allow_failover=False):
-        return parse_mesh(
-            self.devices(), self.mesh(), reference_mac,
-            allow_failover=allow_failover
-        )
+        devices = self.devices()
+        mesh = self.mesh()
+        self.last_inventory = adapter_inventory(devices, mesh)
+        return parse_mesh(devices, mesh, reference_mac,
+                          allow_failover=allow_failover)
 
 
 def normalize_mac(value):
     value = str(value or "").upper()
     return value if MAC.fullmatch(value) else None
+
+
+
+def adapter_inventory(devices, mesh):
+    observed = {
+        normalize_mac(node.get('device_mac_address'))
+        for node in mesh.get('nodes', [])
+    }
+
+    result = {}
+
+    for device in devices:
+        mac = normalize_mac(device.get('NewMACAddress'))
+        if not mac:
+            continue
+
+        active = str(device.get('NewActive'))
+
+        result[mac] = {
+            'mac': mac,
+            'active': True if active == '1' else
+                      False if active == '0' else None,
+            'mesh_present': mac in observed,
+        }
+
+    return [result[mac] for mac in sorted(result)]
 
 
 def mbps(value):
