@@ -133,15 +133,43 @@ class FritzBoxClient:
         ) as response:
             return json.load(response)
 
-    def poll(self, reference_mac):
-        return parse_mesh(
-            self.devices(), self.mesh(), reference_mac
-        )
+    def poll(self, reference_mac, *, allow_failover=False):
+        devices = self.devices()
+        mesh = self.mesh()
+        self.last_inventory = adapter_inventory(devices, mesh)
+        return parse_mesh(devices, mesh, reference_mac,
+                          allow_failover=allow_failover)
 
 
 def normalize_mac(value):
     value = str(value or "").upper()
     return value if MAC.fullmatch(value) else None
+
+
+
+def adapter_inventory(devices, mesh):
+    observed = {
+        normalize_mac(node.get('device_mac_address'))
+        for node in mesh.get('nodes', [])
+    }
+
+    result = {}
+
+    for device in devices:
+        mac = normalize_mac(device.get('NewMACAddress'))
+        if not mac:
+            continue
+
+        active = str(device.get('NewActive'))
+
+        result[mac] = {
+            'mac': mac,
+            'active': True if active == '1' else
+                      False if active == '0' else None,
+            'mesh_present': mac in observed,
+        }
+
+    return [result[mac] for mac in sorted(result)]
 
 
 def mbps(value):
@@ -152,7 +180,7 @@ def mbps(value):
     return None
 
 
-def parse_mesh(devices, mesh, reference_mac):
+def parse_mesh(devices, mesh, reference_mac, *, allow_failover=False):
     reference = normalize_mac(reference_mac)
 
     if not reference:
@@ -210,7 +238,11 @@ def parse_mesh(devices, mesh, reference_mac):
                     links.setdefault(link["uid"], link)
 
     if reference not in rows:
-        raise ValueError("Reference adapter not available")
+        if not allow_failover or not rows:
+            raise ValueError("Reference adapter not available")
+        reference = min(rows)
+    for mac, row in rows.items():
+        row["locality"] = "LOC" if mac == reference else "REM"
 
     if set(active) != set(rows):
         raise ValueError("Incomplete Powerline mesh topology")
