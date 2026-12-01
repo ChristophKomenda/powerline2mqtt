@@ -12,11 +12,35 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .aggregate import merge_snapshots
+from .recovery import Recovery
 from .hardware import MAC
 
 LOG = logging.getLogger(__name__)
 NODE = re.compile(r'[A-Za-z0-9_-]{1,64}')
 LIMIT = 2 * 1024 * 1024
+
+
+def error_code(exc):
+    known = {
+        'Wrong collector identity or stale snapshot':
+            'identity_or_stale_snapshot',
+        'Invalid timestamp': 'invalid_timestamp',
+        'Missing backend': 'missing_backend',
+        'Invalid snapshot rows': 'invalid_snapshot_rows',
+        'Invalid device MAC': 'invalid_device_mac',
+        'Invalid link MAC': 'invalid_link_mac',
+        'Snapshot too large': 'snapshot_too_large',
+        'Expired or future snapshot': 'expired_or_future_snapshot',
+    }
+    if isinstance(exc, json.JSONDecodeError):
+        return 'invalid_json'
+    if isinstance(exc, TimeoutError):
+        return 'timeout'
+    if isinstance(exc, OSError):
+        return 'transport_error'
+    if isinstance(exc, ValueError):
+        return known.get(str(exc), 'validation_error')
+    return 'unexpected_snapshot_error'
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -76,6 +100,8 @@ class Aggregator:
         self.sources, self.max_age, self.timeout = dict(sources), max_age, timeout
         self.lock = threading.Lock()
         self.samples, self.status, self.signatures, self.changes = {}, {}, {}, {}
+        self.errors = {}
+        self.recovery = {node: Recovery() for node in self.sources}
 
     def poll(self):
         def read(item):
@@ -84,23 +110,29 @@ class Aggregator:
                 sample = fetch(node, url, self.timeout)
                 if not 0 <= time.time() - sample['observed_at'] <= self.max_age:
                     raise ValueError('Expired or future snapshot')
-                return node, sample
+                return node, sample, None
             except (OSError, ValueError, TypeError, RecursionError) as exc:
-                LOG.warning('Collector %s unavailable: %s', node, type(exc).__name__)
-                return node, None
+                code = error_code(exc)
+                LOG.warning('Collector %s unavailable: %s', node, code)
+                return node, None, code
         with ThreadPoolExecutor(max_workers=min(8, len(self.sources))) as pool:
             results = list(pool.map(read, self.sources.items()))
         with self.lock:
-            for node, sample in results:
+            for node, sample, error in results:
+                self.errors[node] = error
                 self.status[node] = sample is not None
                 if sample is None:
+                    self.recovery[node].record(False)
                     self.samples.pop(node, None)
                     continue
                 previous = self.samples.get(node)
                 if previous and sample['observed_at'] < previous['observed_at']:
+                    self.errors[node] = 'out_of_order_snapshot'
+                    self.recovery[node].record(False)
                     self.status[node] = False
                     self.samples.pop(node, None)
                     continue
+                self.recovery[node].record(True)
                 signature = topology_signature(sample)
                 if node in self.signatures and signature != self.signatures[node]:
                     self.changes[node] = self.changes.get(node, 0) + 1
@@ -111,7 +143,7 @@ class Aggregator:
         with self.lock:
             data = merge_snapshots(list(self.samples.values()), self.max_age)
             active = set(data['collectors'])
-            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0)} for node in sorted(self.sources)}
+            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0), 'error_code': self.errors.get(node), 'recovery': self.recovery[node].status()} for node in sorted(self.sources)}
             return data
 
     def metrics(self):

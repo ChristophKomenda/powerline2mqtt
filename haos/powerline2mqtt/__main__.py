@@ -144,7 +144,11 @@ def main():
                 continue
             if observation:
                 try:
-                    observation.observe(rows)
+                    observation.observe(
+                        rows,
+                        getattr(getattr(collector, 'client', None),
+                                'last_inventory', None),
+                    )
                 except Exception:
                     log.exception('Optional observability update failed')
             health.record(True)
