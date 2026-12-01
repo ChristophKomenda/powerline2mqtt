@@ -4,6 +4,7 @@ import math
 import sqlite3
 import threading
 import time
+from .topology_history import TopologyHistory
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -39,6 +40,7 @@ class Observability:
         self.data = None
         self.previous = {}
         self.database = database
+        self.history = TopologyHistory(database) if database else None
         self.server = None
         if database:
             with sqlite3.connect(database) as db:
@@ -48,11 +50,17 @@ class Observability:
             owner = self
             class Handler(BaseHTTPRequestHandler):
                 def do_GET(self):
-                    if self.path not in ('/metrics', '/api/v1/topology'):
+                    if self.path not in ('/metrics', '/api/v1/topology', '/api/v1/topology/history'):
                         self.send_error(404)
                         return
                     data = owner.current()
-                    if self.path == '/metrics':
+                    if self.path == '/api/v1/topology/history':
+                        if owner.history is None:
+                            self.send_error(404)
+                            return
+                        body = json.dumps(owner.history.recent(owner.node)).encode()
+                        content_type = 'application/json'
+                    elif self.path == '/metrics':
                         body = owner.metrics(data).encode()
                         content_type = 'text/plain; version=0.0.4; charset=utf-8'
                     else:
@@ -70,12 +78,20 @@ class Observability:
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def observe(self, rows, inventory=None):
-        data = snapshot(rows, self.node, self.backend, self.previous)
+        previous = self.previous
+        old_ref = {r['mac'] for r in previous.values()
+                   if r['locality'] == 'LOC'}
+        new_ref = {r['mac'] for r in rows.values()
+                   if r['locality'] == 'LOC'}
+        data = snapshot(rows, self.node, self.backend,
+                        previous if old_ref == new_ref else None)
         if inventory is not None:
             data['inventory'] = inventory
         with self.lock:
             self.data = data
             self.previous = {r['mac']: dict(r) for r in rows.values()}
+        if self.history:
+            self.history.observe(data, self.retention_days)
         if self.database:
             with sqlite3.connect(self.database) as db:
                 db.execute('INSERT INTO samples VALUES (?, ?, ?)', (data['observed_at'], self.node, json.dumps(data)))
