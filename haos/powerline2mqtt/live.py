@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .aggregate import merge_snapshots
 from .recovery import Recovery
+from .instability import Instability
 from .hardware import MAC
 
 LOG = logging.getLogger(__name__)
@@ -102,6 +103,7 @@ class Aggregator:
         self.samples, self.status, self.signatures, self.changes = {}, {}, {}, {}
         self.errors = {}
         self.recovery = {node: Recovery() for node in self.sources}
+        self.instability = {node: Instability() for node in self.sources}
 
     def poll(self):
         def read(item):
@@ -134,6 +136,11 @@ class Aggregator:
                     continue
                 self.recovery[node].record(True)
                 signature = topology_signature(sample)
+                physical_signature = (
+                    signature[0],
+                    frozenset(tuple(sorted(link)) for link in signature[1])
+                )
+                self.instability[node].observe(physical_signature)
                 if node in self.signatures and signature != self.signatures[node]:
                     self.changes[node] = self.changes.get(node, 0) + 1
                 self.signatures[node] = signature
@@ -143,7 +150,7 @@ class Aggregator:
         with self.lock:
             data = merge_snapshots(list(self.samples.values()), self.max_age)
             active = set(data['collectors'])
-            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0), 'error_code': self.errors.get(node), 'recovery': self.recovery[node].status()} for node in sorted(self.sources)}
+            data['collector_status'] = {node: {'fresh': node in active and self.status.get(node, False), 'topology_changes': self.changes.get(node, 0), 'error_code': self.errors.get(node), 'recovery': self.recovery[node].status(), 'instability': self.instability[node].status()} for node in sorted(self.sources)}
             return data
 
     def metrics(self):
