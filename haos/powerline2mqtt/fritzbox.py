@@ -133,9 +133,10 @@ class FritzBoxClient:
         ) as response:
             return json.load(response)
 
-    def poll(self, reference_mac):
+    def poll(self, reference_mac, *, allow_failover=False):
         return parse_mesh(
-            self.devices(), self.mesh(), reference_mac
+            self.devices(), self.mesh(), reference_mac,
+            allow_failover=allow_failover
         )
 
 
@@ -152,7 +153,7 @@ def mbps(value):
     return None
 
 
-def parse_mesh(devices, mesh, reference_mac):
+def parse_mesh(devices, mesh, reference_mac, *, allow_failover=False):
     reference = normalize_mac(reference_mac)
 
     if not reference:
@@ -210,7 +211,11 @@ def parse_mesh(devices, mesh, reference_mac):
                     links.setdefault(link["uid"], link)
 
     if reference not in rows:
-        raise ValueError("Reference adapter not available")
+        if not allow_failover or not rows:
+            raise ValueError("Reference adapter not available")
+        reference = min(rows)
+    for mac, row in rows.items():
+        row["locality"] = "LOC" if mac == reference else "REM"
 
     if set(active) != set(rows):
         raise ValueError("Incomplete Powerline mesh topology")
