@@ -313,3 +313,15 @@ Sponsorship is voluntary and helps support sustainable,
 local-first open-source development.
 
 <!-- github-sponsors:end -->
+
+## Experimental resilience diagnostics
+
+Optional automatic reference failover, structured collector
+errors, adapter inventory, persistent topology history,
+recovery diagnostics and topology instability indicators.
+
+[Resilience documentation](docs/RESILIENCE.md)
+
+These features are experimental and require further
+runtime validation. Topology instability is not proof
+of a network loop.
