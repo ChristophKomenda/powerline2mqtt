@@ -18,10 +18,28 @@ class FritzBoxBackend:
     def __init__(self, env):
         self.interface = 'fritzbox'
         self.reference = env['FRITZBOX_REFERENCE_MAC']
+        self.allow_failover = env.get(
+            'FRITZBOX_REFERENCE_FAILOVER', 'false'
+        ).lower() == 'true'
+        self.effective_reference = None
+        self.reference_changes = 0
         self.client = FritzBoxClient(env['FRITZBOX_URL'], env['FRITZBOX_USERNAME'], env['FRITZBOX_PASSWORD'])
 
     def poll(self):
-        return self.client.poll(self.reference)
+        if self.allow_failover:
+            rows = self.client.poll(self.reference, allow_failover=True)
+        else:
+            rows = self.client.poll(self.reference)
+            selected = self.reference.upper()
+        if self.allow_failover:
+            selected = next((mac for mac, row in rows.items()
+                             if row.get('locality') == 'LOC'), None)
+            if selected is None:
+                raise ValueError('No effective reference adapter')
+        if self.effective_reference not in (None, selected):
+            self.reference_changes += 1
+        self.effective_reference = selected
+        return rows
 
 
 BACKENDS = {'homeplug': HomePlugBackend, 'fritzbox': FritzBoxBackend}
