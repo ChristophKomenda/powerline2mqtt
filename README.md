@@ -1,23 +1,89 @@
-# Powerline2MQTT — Powerline & dLAN Monitoring for Home Assistant
+# Powerline2MQTT - Intelligent Powerline & dLAN Diagnostics for Home Assistant
 
-<!-- beta-observability-overview -->
-Powerline network monitoring and diagnostics for compatible HomePlug AV/AV2 adapters and experimental FRITZ!Box networks. Optional local Prometheus metrics, Grafana dashboard, SQLite history, REST API and multi-collector aggregation complement Home Assistant MQTT discovery. New features are experimental; hardware support depends on model and backend. G.hn is not supported.
+**Discover. Understand. Optimize.**
+
+Know how your Powerline network behaves, understand when connections become unstable and identify what to investigate next.
+
+Powerline2MQTT provides local monitoring and explainable network diagnostics for compatible HomePlug AV/AV2 Powerline and dLAN adapters, with an experimental FRITZ!Box backend.
 
 ![Powerline2MQTT](assets/logo.svg)
-
-**Local monitoring. Two backends. No cloud.**
 
 [![CI](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ChristophKomenda/powerline2mqtt?include_prereleases)](https://github.com/ChristophKomenda/powerline2mqtt/releases)
 [![License](https://img.shields.io/github/license/ChristophKomenda/powerline2mqtt)](LICENSE)
 
-Monitor compatible HomePlug AV/AV2 Powerline and dLAN adapters locally via MQTT discovery for Home Assistant. Choose direct Ethernet monitoring or the experimental FRITZ!Box TR-064 and Mesh API backend for routed networks.
+- **Discover:** identify compatible Powerline adapters and monitor link rates, availability and topology through Home Assistant.
+- **Understand:** learn normal link behavior, detect sustained degradation and recognize repeated observed interruptions.
+- **Optimize:** receive evidence-based explanations and actionable recommendations without automatic network changes.
 
-> Release candidate: ARM64 and Home Assistant Container hardware tested. FRITZ!Box direction semantics and HAOS runtime remain experimental.
+**Local by design. Intelligent by observation.**
+
+No cloud account, external AI service or separate SDK required.
+
+> **Intelligence release candidate:** diagnostics features are experimental. Synthetic Docker and HAOS image validation passed on the feature-freeze baseline. Physical long-term testing, native HAOS runtime and AMD64 runtime validation remain pending.
 
 [Backends](#choose-your-backend) · [Quick start](#quick-start) · [Compatibility](#compatibility-and-validation) · [HAOS](#home-assistant-os-experimental) · [Troubleshooting](#troubleshooting) · [FAQ](#frequently-asked-questions)
 
-<!-- ux-guided-entry -->
+## Intelligence & Diagnostics
+
+Powerline2MQTT extends traditional Powerline monitoring with adaptive, observation-based network diagnostics.
+
+| Feature | Benefit |
+| --- | --- |
+| Adaptive link quality | Compare current PHY estimates with learned reference values |
+| Persistent learning | Retain baseline samples across restarts with SQLite configured |
+| Adapter flapping detection | Recognize repeated observed disappearance and recovery |
+| Explainable diagnostics | Understand the evidence behind reported conditions |
+| Actionable recommendations | Identify practical next checks |
+| Diagnostics REST API | Consume structured reports from other local applications |
+| Home Assistant intelligence | Expose eight optional MQTT-discovered entities |
+
+### Enable Home Assistant intelligence
+
+Docker / standalone:
+
+    environment:
+      POWERLINE_INTELLIGENCE: "true"
+
+Home Assistant add-on option:
+
+    powerline_intelligence: true
+
+Intelligence MQTT discovery is disabled by default.
+
+For the local REST API, configure OBSERVABILITY_PORT.
+For persistent adaptive learning, configure OBSERVABILITY_DB
+with a writable persistent database path where supported.
+
+### Diagnostics API
+
+    curl --fail http://127.0.0.1:9108/api/v1/diagnostics
+
+The example assumes OBSERVABILITY_PORT=9108.
+
+The API binds to loopback and has no built-in authentication.
+Do not expose it directly to the LAN or internet.
+
+### Learn more
+
+- [Home Assistant intelligence](docs/HOME-ASSISTANT-INTELLIGENCE.md)
+- [Adaptive link quality](docs/ADAPTIVE-BASELINE.md)
+- [Adapter stability](docs/ADAPTER-STABILITY.md)
+- [Explainable diagnostics](docs/EXPLAINABLE-DIAGNOSTICS.md)
+- [Diagnostics REST API](docs/DIAGNOSTICS-API.md)
+
+### Understand the limitations
+
+A learned baseline describes observed behavior, not absolute
+network health. PHY estimates are not application throughput.
+
+An observed interruption does not establish a physical outage
+or an electrical fault.
+
+Hardware compatibility depends on the adapter and backend.
+G.hn is not supported. FRITZ!Box direction semantics remain
+experimental.
+
 ## Find the right monitoring setup
 
 **See your Powerline link health before guessing why a connection is slow.**

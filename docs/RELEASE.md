@@ -42,3 +42,30 @@ RC.1 on Raspberry Pi 5 / Debian 13 / ARM64: 14 unit tests passed; three adapters
 - [ ] AMD64 runtime validation.
 
 RC.4 was published as an experimental prerelease with internal RC.3 metadata. RC.5 aligns metadata without changing the existing tag. RC.5 requires its own CI validation before release.
+
+## v0.4.0-rc.1 intelligence feature-freeze evidence
+
+Recorded source commit:
+
+    7b0e21a64d686283a08566ab4cb0ddbed4fbd8d7
+
+- [x] 185 regression tests passed.
+- [x] Docker / HAOS Python source parity.
+- [x] Python compilation.
+- [x] Local Docker candidate build.
+- [x] Local HAOS candidate build.
+- [x] Synthetic adaptive learning and degradation checks.
+- [x] Synthetic baseline restoration after restart.
+- [x] Synthetic MQTT publication contract.
+- [x] HAOS Python option mapping.
+- [ ] CI validation of the exact release metadata commit.
+- [ ] Physical intelligence runtime and long-term validation.
+- [ ] Native HAOS lifecycle validation.
+- [ ] AMD64 runtime validation.
+- [ ] FRITZ!Box direction semantics verification.
+- [ ] Redistribution review before GHCR publication.
+
+Only an explicitly labeled prerelease is authorized by
+the recorded evidence.
+
+No existing container redistribution gate is bypassed.

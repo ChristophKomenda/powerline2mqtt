@@ -1,3 +1,24 @@
+## 0.4.0-rc.1
+
+### Intelligence & Diagnostics
+
+- Adaptive reference-aware link quality baselines.
+- Optional persistent SQLite learning.
+- Advanced adapter flapping detection.
+- Explainable diagnostics and actionable recommendations.
+- Dedicated /api/v1/diagnostics endpoint.
+- Eight optional MQTT intelligence entities.
+- Home Assistant OS intelligence configuration support.
+- SQLite lifecycle and telemetry robustness improvements.
+
+### Validation
+
+- 185 regression tests passed on the feature-freeze baseline.
+- Synthetic Docker and HAOS image validation passed.
+- Native HAOS, AMD64 and physical long-term validation remain pending.
+
+This version is an experimental release candidate.
+
 ## 0.3.0-beta.3
 
 ### Added
