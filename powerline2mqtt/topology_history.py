@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from contextlib import closing
 
 
 def signature(snapshot):
@@ -33,7 +34,7 @@ class TopologyHistory:
     def __init__(self, path):
         self.path = path
 
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS topology_events (
                     observed REAL NOT NULL,
@@ -59,7 +60,7 @@ class TopologyHistory:
         node = snapshot["node"]
         stamp = snapshot["observed_at"]
 
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             previous = db.execute(
                 "SELECT signature FROM topology_state WHERE node=?",
                 (node,),
@@ -90,7 +91,7 @@ class TopologyHistory:
         if not 1 <= limit <= 1000:
             raise ValueError("Invalid history limit")
 
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             rows = db.execute("""
                 SELECT observed, signature
                 FROM topology_events
