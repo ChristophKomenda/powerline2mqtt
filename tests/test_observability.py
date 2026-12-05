@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 from powerline2mqtt.observability import Observability, snapshot
 
 LOCAL = '00:11:22:33:44:55'
@@ -27,6 +28,6 @@ class TestObservability(unittest.TestCase):
             self.assertFalse(o.current()['fresh'])
             o.observe(rows())
             self.assertIn('powerline_link_rate_mbps', o.metrics(o.current()))
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 self.assertEqual(db.execute('SELECT count(*) FROM samples').fetchone()[0], 1)
             o.close()

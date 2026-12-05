@@ -2,6 +2,7 @@
 import json
 import math
 import sqlite3
+from contextlib import closing
 import threading
 import time
 from .topology_history import TopologyHistory
@@ -43,7 +44,7 @@ class Observability:
         self.history = TopologyHistory(database) if database else None
         self.server = None
         if database:
-            with sqlite3.connect(database) as db:
+            with closing(sqlite3.connect(database)) as db, db:
                 db.execute('CREATE TABLE IF NOT EXISTS samples (observed REAL NOT NULL, node TEXT NOT NULL, payload TEXT NOT NULL)')
                 db.execute('CREATE INDEX IF NOT EXISTS samples_time ON samples(observed)')
         if port:
@@ -93,7 +94,7 @@ class Observability:
         if self.history:
             self.history.observe(data, self.retention_days)
         if self.database:
-            with sqlite3.connect(self.database) as db:
+            with closing(sqlite3.connect(self.database)) as db, db:
                 db.execute('INSERT INTO samples VALUES (?, ?, ?)', (data['observed_at'], self.node, json.dumps(data)))
                 db.execute('DELETE FROM samples WHERE observed < ?', (time.time() - self.retention_days * 86400,))
 
