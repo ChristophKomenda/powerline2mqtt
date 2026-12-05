@@ -11,6 +11,7 @@ host_network: true
 privileged: [NET_RAW]
 stage: experimental
 options:
+  powerline_intelligence: false
   powerline_backend: homeplug
   fritzbox_url: ""
   fritzbox_username: ""
@@ -27,6 +28,7 @@ options:
   mqtt_tls: false
   discovery_prefix: homeassistant
 schema:
+  powerline_intelligence: bool
   powerline_backend: list(homeplug|fritzbox)
   fritzbox_url: str?
   fritzbox_username: str?

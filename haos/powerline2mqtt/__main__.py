@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 import paho.mqtt.client as mqtt
 from .observability import Observability
+from .intelligence_mqtt import publish_diagnostics
 from .backends import create_backend
 from .hardware import describe, load_vendors
 from .runtime import DiscoveryCache, Presence, load_known, PollSchedule, PollHealth
@@ -86,6 +87,18 @@ def main():
     observation = Observability(node, backend, port, database,
         int(os.getenv('OBSERVABILITY_RETENTION_DAYS', '7')), interval * 3) if port or database else None
 
+    intelligence = (
+        os.getenv('POWERLINE_INTELLIGENCE', 'false').lower()
+        == 'true'
+    )
+
+    if intelligence and observation is None:
+        observation = Observability(
+            node, backend, freshness=interval * 3
+        )
+
+    intelligence_cleanup_pending = not intelligence
+
     known = set()
     health = PollHealth()
     schedule = PollSchedule(interval)
@@ -103,12 +116,26 @@ def main():
     client.connect_async(os.getenv('MQTT_HOST','127.0.0.1'), int(os.getenv('MQTT_PORT','1883')), 30)
     client.loop_start()
     def publish_bridge():
+        nonlocal intelligence_cleanup_pending
         for topic, cfg in bridge_configs(node, prefix, interval):
             cache.publish(topic, cfg, pub)
         state = dict(count=last_count, last_success=last_success,
                      interface=collector.interface, version=__version__, poll_interval=interval,
                      retry_interval=schedule.retry, **health.metrics())
         pub(f'{base}/bridge/state', json.dumps(state), retain=False)
+
+        if intelligence:
+            publish_diagnostics(
+                pub, observation, node, prefix, interval,
+                cache=cache,
+            )
+        elif intelligence_cleanup_pending:
+            publish_diagnostics(
+                pub, None, node, prefix, interval,
+                enabled=False,
+            )
+            intelligence_cleanup_pending = False
+
 
     try:
         while not stop.is_set():
@@ -163,6 +190,8 @@ def main():
                 if refresh.is_set():
                     refresh.clear()
                     cache.clear()
+                    if not intelligence:
+                        intelligence_cleanup_pending = True
                 for key in offline:
                     pub(f'{base}/{key}/availability','offline')
                 known = presence.known
