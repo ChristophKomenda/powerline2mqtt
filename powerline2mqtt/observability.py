@@ -6,6 +6,7 @@ from contextlib import closing
 import threading
 import time
 from .topology_history import TopologyHistory
+from .baseline import LinkBaselines
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -50,6 +51,7 @@ class Observability:
         self.lock = threading.Lock()
         self.data = None
         self.previous = {}
+        self.baselines = LinkBaselines()
         self.database = database
         self.history = TopologyHistory(database) if database else None
         self.server = None
@@ -96,6 +98,30 @@ class Observability:
                    if r['locality'] == 'LOC'}
         data = snapshot(rows, self.node, self.backend,
                         previous if old_ref == new_ref else None)
+        active_keys = {
+            (link['reference'], link['remote'], direction)
+            for link in data['links']
+            for direction in ('tx', 'rx')
+        }
+        reset = (
+            self.data is None
+            or data['observed_at'] < self.data['observed_at']
+            or data['observed_at'] - self.data['observed_at']
+            > self.freshness
+        )
+        self.baselines.retain(active_keys, reset=reset)
+
+        for link in data['links']:
+            link['quality'] = {
+                direction: self.baselines.assess(
+                    link['reference'],
+                    link['remote'],
+                    direction,
+                    link[direction],
+                )
+                for direction in ('tx', 'rx')
+            }
+
         if inventory is not None:
             data['inventory'] = inventory
         with self.lock:
