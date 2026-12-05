@@ -10,9 +10,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 def rate(value):
-    if type(value) in (int, float) and math.isfinite(value) and value > 0:
-        return float(value)
-    return None
+    """Return a finite positive PHY estimate or None."""
+    if type(value) not in (int, float):
+        return None
+
+    try:
+        result = float(value)
+    except (OverflowError, ValueError):
+        return None
+
+    if not math.isfinite(result) or result <= 0:
+        return None
+
+    return result
 
 
 def snapshot(rows, node, backend, previous=None):
