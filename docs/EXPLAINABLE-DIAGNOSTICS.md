@@ -47,3 +47,7 @@ on the local host or within secured tunnels.
 
 Thresholds and recommendations require additional
 physical runtime validation.
+
+## Dedicated REST API
+
+See [Diagnostics API](DIAGNOSTICS-API.md) for the standalone report endpoint.

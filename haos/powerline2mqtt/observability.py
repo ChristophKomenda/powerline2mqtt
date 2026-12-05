@@ -70,7 +70,7 @@ class Observability:
             owner = self
             class Handler(BaseHTTPRequestHandler):
                 def do_GET(self):
-                    if self.path not in ('/metrics', '/api/v1/topology', '/api/v1/topology/history'):
+                    if self.path not in ('/metrics', '/api/v1/topology', '/api/v1/topology/history', '/api/v1/diagnostics'):
                         self.send_error(404)
                         return
                     data = owner.current()
@@ -79,6 +79,12 @@ class Observability:
                             self.send_error(404)
                             return
                         body = json.dumps(owner.history.recent(owner.node)).encode()
+                        content_type = 'application/json'
+                    elif self.path == '/api/v1/diagnostics':
+                        body = json.dumps(
+                            data['diagnostics'],
+                            allow_nan=False,
+                        ).encode()
                         content_type = 'application/json'
                     elif self.path == '/metrics':
                         body = owner.metrics(data).encode()
