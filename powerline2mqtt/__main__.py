@@ -127,6 +127,8 @@ def main():
                 if hardware_diagnostics:
                     rows = {mac: dict(row, hardware=describe(row, backend, vendors)) for mac, row in rows.items()}
             except Exception as exc:
+                if observation:
+                    observation.invalidate_observation()
                 health.record(False)
                 schedule.completed(time.monotonic(), False)
                 log.warning('Poll failed: %s', exc)
@@ -150,6 +152,7 @@ def main():
                                 'last_inventory', None),
                     )
                 except Exception:
+                    observation.invalidate_observation()
                     log.exception('Optional observability update failed')
             health.record(True)
             last_count = len(rows)

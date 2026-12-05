@@ -7,6 +7,7 @@ import threading
 import time
 from .topology_history import TopologyHistory
 from .baseline import LinkBaselines
+from .instability import AdapterFlapping
 from .baseline_store import PersistentLinkBaselines
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -52,6 +53,7 @@ class Observability:
         self.lock = threading.Lock()
         self.data = None
         self.previous = {}
+        self.flapping = AdapterFlapping(max_gap=freshness)
         self.baselines = (
             PersistentLinkBaselines(database, node, backend)
             if database else LinkBaselines()
@@ -126,6 +128,18 @@ class Observability:
                 for direction in ('tx', 'rx')
             }
 
+        reference = (
+            next(iter(new_ref))
+            if len(new_ref) == 1 else None
+        )
+        data["stability"] = self.flapping.observe(
+            reference,
+            {
+                r["mac"] for r in rows.values()
+                if r["locality"] == "REM"
+            },
+        )
+
         if inventory is not None:
             data['inventory'] = inventory
         with self.lock:
@@ -139,6 +153,14 @@ class Observability:
             with closing(sqlite3.connect(self.database)) as db, db:
                 db.execute('INSERT INTO samples VALUES (?, ?, ?)', (data['observed_at'], self.node, json.dumps(data)))
                 db.execute('DELETE FROM samples WHERE observed < ?', (time.time() - self.retention_days * 86400,))
+
+    def invalidate_observation(self):
+        self.flapping.invalidate()
+        self.baselines.retain(set(), reset=True)
+
+        with self.lock:
+            self.data = None
+            self.previous = {}
 
     def current(self):
         with self.lock:
