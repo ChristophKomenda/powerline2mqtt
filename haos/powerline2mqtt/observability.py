@@ -7,6 +7,7 @@ import threading
 import time
 from .topology_history import TopologyHistory
 from .baseline import LinkBaselines
+from .diagnostics import diagnose
 from .instability import AdapterFlapping
 from .baseline_store import PersistentLinkBaselines
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -165,9 +166,22 @@ class Observability:
     def current(self):
         with self.lock:
             data = self.data
-        if data is None or time.time() - data['observed_at'] > self.freshness:
-            return dict(node=self.node, backend=self.backend, fresh=False, devices=[], links=[])
-        return dict(data, fresh=True)
+        if (
+            data is None
+            or not 0 <= time.time() - data['observed_at'] <= self.freshness
+        ):
+            result = dict(
+                node=self.node,
+                backend=self.backend,
+                fresh=False,
+                devices=[],
+                links=[],
+            )
+        else:
+            result = dict(data, fresh=True)
+
+        result["diagnostics"] = diagnose(result)
+        return result
 
     def metrics(self, data):
         lines = ['# TYPE powerline_snapshot_fresh gauge', f'powerline_snapshot_fresh {int(data["fresh"])}', '# TYPE powerline_devices gauge', '# TYPE powerline_link_rate_mbps gauge', '# TYPE powerline_link_degraded gauge']
