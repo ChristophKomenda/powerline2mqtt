@@ -7,6 +7,7 @@ import threading
 import time
 from .topology_history import TopologyHistory
 from .baseline import LinkBaselines
+from .baseline_store import PersistentLinkBaselines
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -51,7 +52,10 @@ class Observability:
         self.lock = threading.Lock()
         self.data = None
         self.previous = {}
-        self.baselines = LinkBaselines()
+        self.baselines = (
+            PersistentLinkBaselines(database, node, backend)
+            if database else LinkBaselines()
+        )
         self.database = database
         self.history = TopologyHistory(database) if database else None
         self.server = None
@@ -127,6 +131,8 @@ class Observability:
         with self.lock:
             self.data = data
             self.previous = {r['mac']: dict(r) for r in rows.values()}
+        if isinstance(self.baselines, PersistentLinkBaselines):
+            self.baselines.save()
         if self.history:
             self.history.observe(data, self.retention_days)
         if self.database:
