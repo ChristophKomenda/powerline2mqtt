@@ -16,7 +16,51 @@ Monitor compatible HomePlug AV/AV2 Powerline and dLAN adapters locally via MQTT 
 
 ## Optional Home Assistant companion (HACS)
 
-Install this repository as a custom integration in HACS, restart Home Assistant, then add Powerline2MQTT in Settings > Devices & services. Enter the existing collector node ID and a freshness threshold (for example 180 seconds for a 60-second polling interval). The collector and MQTT integration must already be running. Existing MQTT discovery provides the adapter sensors; the companion adds a watchdog only. See [validation](docs/HACS-VALIDATION.md).
+The optional Powerline2MQTT companion adds a collector freshness
+watchdog to your existing Home Assistant MQTT installation.
+
+### Installation
+
+1. Open HACS or the Home Assistant Marketplace and search for
+   **Powerline2MQTT** once the default catalog listing is available.
+   Alternatively, add this GitHub repository as a custom HACS
+   integration.
+2. Download the integration.
+3. Restart Home Assistant.
+4. Open **Settings > Devices & services > Add integration**.
+5. Search for **Powerline2MQTT**.
+6. Enter the existing collector's exact `NODE_ID` and a freshness
+   threshold longer than its polling interval
+   (for example, 180 seconds for a 60-second polling interval).
+
+The Powerline2MQTT collector and Home Assistant MQTT integration
+must already be configured and running.
+
+### What the watchdog does
+
+The collector freshness watchdog helps you recognize when
+the collector stops reporting successful observations.
+
+- **Unknown:** No successful poll or offline message has
+  been observed yet.
+- **No problem:** A successful poll remains within the
+  configured freshness threshold.
+- **Problem:** The collector reports an explicit offline
+  status or its latest successful poll expires.
+
+Bridge state is not retained, so initial setup may need
+to wait for the next poll.
+
+The watchdog monitors collector freshness. It does not prove
+that individual Powerline adapters are reachable.
+
+Existing MQTT discovery remains responsible for adapter entities.
+The companion does not replace the Linux collector or HAOS app,
+create duplicate link-rate sensors, or require raw Ethernet
+access in Home Assistant.
+
+See [HACS validation](docs/HACS-VALIDATION.md) for documented
+validation scope and compatibility information.
 
 ## Why Powerline2MQTT?
 
@@ -271,11 +315,3 @@ Project source is MIT licensed. The separately installed Debian packages retain 
 ## Release readiness
 
 See the [release checklist](docs/RELEASE.md) for hardware, MQTT outage, HAOS and redistribution checks. Powerline2MQTT is a release candidate, not a stable release.
-
-## Optional Home Assistant companion (development preview)
-
-The `custom_components/powerline2mqtt` companion adds a collector freshness watchdog to existing MQTT-discovered adapter entities. It does not replace the Linux collector or HAOS app, create duplicate link-rate sensors, or require raw Ethernet access in Home Assistant. It is not yet listed in HACS.
-
-For development testing, copy `custom_components/powerline2mqtt` into the Home Assistant configuration directory's `custom_components` folder and restart Home Assistant. With MQTT configured and a running collector, add **Powerline2MQTT** under Settings → Devices & services. Enter the collector's exact `NODE_ID` and a timeout longer than its polling interval (for example 180 seconds for 60-second polling). The watchdog is unknown until it observes a successful poll or offline message; it reports a problem on explicit offline status or when the latest successful poll expires. Bridge state is not retained, so initial setup may need to wait for the next poll. The watchdog does not prove individual adapters are reachable. Existing MQTT Discovery remains responsible for adapter entities.
-
-Development only: verify Home Assistant runtime behavior, startup, timeout, malformed messages, MQTT reconnection, unload/reload and two independent nodes before releasing. No default catalog submission until Hassfest and HACS checks pass, branding is accepted and a full release is published.

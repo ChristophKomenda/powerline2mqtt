@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 – Home Assistant companion documentation
+
+- Consolidate the companion installation documentation.
+- Remove obsolete development-preview statements.
+- Clarify HACS installation and collector freshness watchdog behavior.
+- Address HACS default catalog review feedback.
+- Update companion version metadata.
+- No collector, HAOS or watchdog behavior changes.
+
 ## 0.2.1 – HACS packaging
 
 - Correct companion brand image dimensions.
