@@ -6,6 +6,12 @@ Know how your Powerline network behaves, understand when connections become unst
 
 Powerline2MQTT provides local monitoring and explainable network diagnostics for compatible HomePlug AV/AV2 Powerline and dLAN adapters, with an experimental FRITZ!Box backend.
 
+[![Open in HACS / Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristophKomenda&repository=powerline2mqtt&category=integration)
+
+**Powerline2MQTT** is included in the [HACS default catalog](https://github.com/hacs/default/pull/15285). HACS installs the optional companion, not the collector. Set up the compatible adapter backend, collector and Home Assistant MQTT first.
+
+[Set up the collector](#quick-start) · [Companion installation](#optional-home-assistant-companion-hacs) · [Check compatibility](#compatibility-and-validation)
+
 ![Powerline2MQTT](assets/logo.svg)
 
 [![CI](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml)
@@ -103,9 +109,8 @@ watchdog to your existing Home Assistant MQTT installation.
 ### Installation
 
 1. Open HACS or the Home Assistant Marketplace and search for
-   **Powerline2MQTT** once the default catalog listing is available.
-   Alternatively, add this GitHub repository as a custom HACS
-   integration.
+   **Powerline2MQTT** in the default catalog. If the catalog has not
+   refreshed yet, add this GitHub repository as a custom HACS integration.
 2. Download the integration.
 3. Restart Home Assistant.
 4. Open **Settings > Devices & services > Add integration**.
