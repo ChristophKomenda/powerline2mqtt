@@ -12,11 +12,12 @@ Powerline2MQTT provides local monitoring and explainable network diagnostics for
 
 [Set up the collector](#quick-start) · [Companion installation](#optional-home-assistant-companion-hacs) · [Check compatibility](#compatibility-and-validation)
 
-![Powerline2MQTT](assets/logo.svg)
-
 [![CI](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/ci.yml)
+[![HACS & Hassfest](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/hacs-validation.yml/badge.svg?branch=main)](https://github.com/ChristophKomenda/powerline2mqtt/actions/workflows/hacs-validation.yml)
 [![Release](https://img.shields.io/github/v/release/ChristophKomenda/powerline2mqtt?include_prereleases)](https://github.com/ChristophKomenda/powerline2mqtt/releases)
 [![License](https://img.shields.io/github/license/ChristophKomenda/powerline2mqtt)](LICENSE)
+
+![Powerline2MQTT](assets/logo.svg)
 
 - **Discover:** identify compatible Powerline adapters and monitor link rates, availability and topology through Home Assistant.
 - **Understand:** learn normal link behavior, detect sustained degradation and recognize repeated observed interruptions.
